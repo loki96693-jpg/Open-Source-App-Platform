@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
 from .db import create_db_and_tables, get_session
@@ -10,7 +10,7 @@ async def lifespan(app: FastAPI):
     create_db_and_tables()
     yield
 
-app = FastAPI(title="Open Source App Platform API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Open Source App Platform API", version="0.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -21,11 +21,30 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "service": "open-source-app-platform"}
+    return {"status": "ok", "service": "open-source-app-platform", "version": "0.2.0"}
+
+@app.get("/api/tasks/summary")
+def task_summary(session: Session = Depends(get_session)):
+    tasks = session.exec(select(Task)).all()
+    completed = sum(1 for task in tasks if task.completed)
+    total = len(tasks)
+    return {"total": total, "completed": completed, "pending": total - completed}
 
 @app.get("/api/tasks", response_model=list[TaskRead])
-def list_tasks(session: Session = Depends(get_session)):
-    return session.exec(select(Task).order_by(Task.id.desc())).all()
+def list_tasks(
+    q: str | None = Query(default=None, max_length=200),
+    completed: bool | None = None,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_session),
+):
+    statement = select(Task)
+    if q:
+        statement = statement.where(Task.title.contains(q))
+    if completed is not None:
+        statement = statement.where(Task.completed == completed)
+    statement = statement.order_by(Task.id.desc()).offset(offset).limit(limit)
+    return session.exec(statement).all()
 
 @app.post("/api/tasks", response_model=TaskRead, status_code=201)
 def create_task(payload: TaskCreate, session: Session = Depends(get_session)):
