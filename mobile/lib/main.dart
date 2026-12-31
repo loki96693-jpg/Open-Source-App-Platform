@@ -7,7 +7,7 @@ class PlatformApp extends StatelessWidget{const PlatformApp({super.key});@overri
 class TasksPage extends StatefulWidget{const TasksPage({super.key});@override State<TasksPage> createState()=>_TasksPageState();}
 class _TasksPageState extends State<TasksPage>{
  List<dynamic> tasks=[];final controller=TextEditingController();String error='';bool loading=false;
- Future<void> load()async{setState(()=>{loading=true,error=''});try{final r=await http.get(Uri.parse('$apiBase/api/tasks'));if(r.statusCode!=200)throw Exception('HTTP ${r.statusCode}');setState(()=>tasks=jsonDecode(r.body) as List<dynamic>);}catch(_){setState(()=>error='เชื่อมต่อ API ไม่ได้ ตรวจสอบ API_BASE และเครือข่าย');}finally{setState(()=>loading=false);}}
+ Future<void> load()async{setState(() { loading=true; error=''; });try{final r=await http.get(Uri.parse('$apiBase/api/tasks'));if(r.statusCode!=200)throw Exception('HTTP ${r.statusCode}');setState(()=>tasks=jsonDecode(r.body) as List<dynamic>);}catch(_){setState(()=>error='เชื่อมต่อ API ไม่ได้ ตรวจสอบ API_BASE และเครือข่าย');}finally{setState(()=>loading=false);}}
  Future<void> add()async{final title=controller.text.trim();if(title.isEmpty)return;final r=await http.post(Uri.parse('$apiBase/api/tasks'),headers:{'Content-Type':'application/json'},body:jsonEncode({'title':title,'description':'','completed':false}));if(r.statusCode==201){controller.clear();await load();}}
  Future<void> toggle(Map<String,dynamic> t)async{await http.patch(Uri.parse('$apiBase/api/tasks/${t['id']}'),headers:{'Content-Type':'application/json'},body:jsonEncode({'completed':!(t['completed'] as bool)}));await load();}
  @override void initState(){super.initState();load();}@override void dispose(){controller.dispose();super.dispose();}
