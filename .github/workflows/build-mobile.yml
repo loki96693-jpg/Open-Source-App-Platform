@@ -1,0 +1,45 @@
+name: Build Flutter Apps
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create . --platforms=android,windows
+        working-directory: mobile
+      - run: flutter pub get
+        working-directory: mobile
+      - run: flutter test
+        working-directory: mobile
+      - run: flutter build apk --release
+        working-directory: mobile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter config --enable-windows-desktop
+      - run: flutter create . --platforms=android,windows
+        working-directory: mobile
+      - run: flutter pub get
+        working-directory: mobile
+      - run: flutter build windows --release
+        working-directory: mobile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: mobile/build/windows/x64/runner/Release/
