@@ -4,14 +4,15 @@ A free-to-play 2.5D fantasy action-survival prototype built with Godot 4.8.
 
 ## Current prototype
 - 3D arena with a fixed angled camera for a 2.5D presentation
-- Player movement with keyboard and on-screen touch buttons
-- Basic attack and area burst ability
+- Touch movement controls and keyboard support
+- Basic melee attack, area burst and short dodge dash
 - Chasing enemies, health, waves and kill counter
+- Local save for best wave and total kills
 - Android debug APK export through GitHub Actions
 
 ## Controls
-- Android: use the directional pad, ATTACK and BURST buttons
-- Keyboard: WASD, Space to attack, E for burst
+- Android: directional pad, ATTACK, BURST and DODGE
+- Keyboard: WASD to move, Space to attack, E for burst, Shift to dodge
 
 ## Build APK in the cloud
 1. Open the repository Actions tab.
@@ -20,4 +21,10 @@ A free-to-play 2.5D fantasy action-survival prototype built with Godot 4.8.
 4. Download artifact echoes-of-aether-android-apk after success.
 5. Extract the ZIP and install the debug APK on Android.
 
-The APK is a debug build for testing, not a signed Play Store release.
+The APK is a debug build for testing, not a Play Store release. Progress is saved locally on the device.
+
+## Next milestones
+1. Test APK on multiple Android aspect ratios and touch layouts.
+2. Add animated character models, VFX, sound and boss patterns.
+3. Add stage selection, equipment and persistent player progression.
+4. Profile and optimise performance on real Android hardware.
