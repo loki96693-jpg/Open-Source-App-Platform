@@ -1,0 +1,50 @@
+name: Build Echoes of Aether APK
+
+on:
+  push:
+    paths:
+      - "game/**"
+      - ".github/workflows/build-game-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Validate and export Android APK
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.8
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Prepare Godot export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config
+          if [ -d /root/.config/godot ]; then
+            cp -a /root/.config/godot/. ~/.config/godot/
+          fi
+          if [ -d /root/.local/share/godot/export_templates/4.8.stable ]; then
+            cp -a /root/.local/share/godot/export_templates/4.8.stable ~/.local/share/godot/export_templates/
+          fi
+
+      - name: Validate project scripts
+        run: |
+          cd game
+          godot --headless --editor --path . --quit
+
+      - name: Export debug APK
+        run: |
+          mkdir -p game/build
+          cd game
+          godot --headless --verbose --path . --export-debug "Android" build/EchoesOfAether-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: echoes-of-aether-android-apk
+          path: game/build/EchoesOfAether-debug.apk
+          if-no-files-found: error
+          retention-days: 14
