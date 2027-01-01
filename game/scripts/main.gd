@@ -129,8 +129,7 @@ func _add_arena_details() -> void:
 	rune_mat.emission = Color(0.04, 0.28, 0.8)
 	rune_mat.emission_energy_multiplier = 1.35
 	rune_ring.material_override = rune_mat
-	rune_ring.position.y = 0.035
-	rune_ring.rotation.x = PI * 0.5
+	rune_ring.position.y = 0.035undefined
 	rune_ring.add_to_group("aether_decor")
 	add_child(rune_ring)
 	for i in range(8):
