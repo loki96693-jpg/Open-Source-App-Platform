@@ -34,6 +34,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	spawn_timer += delta
+	for decor in get_tree().get_nodes_in_group("aether_decor"):
+		if is_instance_valid(decor):
+			decor.rotate_y(delta * 0.22)
 	_collect_nearby_loot()
 	if enemies_alive <= 0 and not stage_cleared and spawn_timer > 2.5:
 		_complete_stage()
@@ -104,6 +107,7 @@ func _build_world() -> void:
 	light.rotation_degrees = Vector3(-55, -25, 0)
 	light.light_energy = 1.4
 	add_child(light)
+	_add_arena_details()
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 19.0
@@ -112,6 +116,42 @@ func _build_world() -> void:
 	add_child(camera)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
 
+
+func _add_arena_details() -> void:
+	var rune_ring := MeshInstance3D.new()
+	var rune_mesh := TorusMesh.new()
+	rune_mesh.inner_radius = 4.7
+	rune_mesh.outer_radius = 4.82
+	rune_ring.mesh = rune_mesh
+	var rune_mat := StandardMaterial3D.new()
+	rune_mat.albedo_color = Color(0.12, 0.55, 0.9)
+	rune_mat.emission_enabled = true
+	rune_mat.emission = Color(0.04, 0.28, 0.8)
+	rune_mat.emission_energy_multiplier = 1.35
+	rune_ring.material_override = rune_mat
+	rune_ring.position.y = 0.035
+	rune_ring.rotation.x = PI * 0.5
+	rune_ring.add_to_group("aether_decor")
+	add_child(rune_ring)
+	for i in range(8):
+		var crystal := MeshInstance3D.new()
+		var crystal_mesh := CylinderMesh.new()
+		crystal_mesh.top_radius = 0.0
+		crystal_mesh.bottom_radius = 0.34
+		crystal_mesh.height = 1.25
+		crystal.mesh = crystal_mesh
+		var crystal_mat := StandardMaterial3D.new()
+		crystal_mat.albedo_color = Color(0.12, 0.48, 0.78)
+		crystal_mat.metallic = 0.35
+		crystal_mat.emission_enabled = true
+		crystal_mat.emission = Color(0.04, 0.32, 0.9)
+		crystal_mat.emission_energy_multiplier = 1.7
+		crystal.material_override = crystal_mat
+		var angle := TAU * float(i) / 8.0
+		crystal.position = Vector3(cos(angle) * 5.4, 0.62, sin(angle) * 5.4)
+		crystal.rotation.z = 0.18 if i % 2 == 0 else -0.18
+		crystal.add_to_group("aether_decor")
+		add_child(crystal)
 
 func _get_world_name() -> String:
 	var world_names := ["ANCIENT RUINS", "CURSED FOREST", "DRAGON ABYSS", "FROZEN KINGDOM", "LAST ARCANE"]
@@ -184,6 +224,7 @@ func _spawn_enemy(index: int, count: int, boss: bool) -> void:
 func _on_enemy_defeated(position: Vector3, boss: bool) -> void:
 	enemies_alive = maxi(0, enemies_alive - 1)
 	total_kills += 1
+	_spawn_defeat_effect(position, boss)
 	var exp_reward := 35 + stage * 5 if boss else 10 + stage * 2
 	exp_points += exp_reward
 	gold += 35 + stage * 5 if boss else 5 + stage * 2
@@ -191,6 +232,45 @@ func _on_enemy_defeated(position: Vector3, boss: bool) -> void:
 	_check_level_up()
 	status_label.text = "BOSS DEFEATED! +%d EXP" % exp_reward if boss else "ENEMY DEFEATED +%d EXP" % exp_reward
 	_save_progress()
+
+func _spawn_defeat_effect(world_position: Vector3, boss: bool) -> void:
+	var flash := MeshInstance3D.new()
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 0.42 if boss else 0.22
+	flash_mesh.height = flash_mesh.radius * 2.0
+	flash.mesh = flash_mesh
+	var flash_mat := StandardMaterial3D.new()
+	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash_mat.albedo_color = Color(0.72, 0.3, 1.0) if boss else Color(0.28, 0.82, 1.0)
+	flash_mat.emission_enabled = true
+	flash_mat.emission = flash_mat.albedo_color
+	flash_mat.emission_energy_multiplier = 4.0
+	flash.material_override = flash_mat
+	flash.position = world_position + Vector3.UP * 0.9
+	add_child(flash)
+	var flash_tween := create_tween()
+	flash_tween.tween_property(flash, "scale", Vector3.ONE * (3.0 if boss else 1.8), 0.24)
+	flash_tween.parallel().tween_property(flash_mat, "albedo_color:a", 0.0, 0.24)
+	flash_tween.tween_callback(flash.queue_free)
+	for i in range(8 if boss else 5):
+		var shard := MeshInstance3D.new()
+		var shard_mesh := SphereMesh.new()
+		shard_mesh.radius = 0.055
+		shard_mesh.height = 0.11
+		shard.mesh = shard_mesh
+		var shard_mat := StandardMaterial3D.new()
+		shard_mat.albedo_color = Color(0.65, 0.86, 1.0)
+		shard_mat.emission_enabled = true
+		shard_mat.emission = Color(0.15, 0.58, 1.0)
+		shard_mat.emission_energy_multiplier = 2.5
+		shard.material_override = shard_mat
+		shard.position = world_position + Vector3.UP * 0.8
+		add_child(shard)
+		var angle := TAU * float(i) / float(8 if boss else 5)
+		var shard_tween := create_tween()
+		shard_tween.tween_property(shard, "position", world_position + Vector3(cos(angle) * (2.0 if boss else 1.1), 0.15, sin(angle) * (2.0 if boss else 1.1)), 0.32)
+		shard_tween.parallel().tween_property(shard, "scale", Vector3.ZERO, 0.32)
+		shard_tween.tween_callback(shard.queue_free)
 
 func _spawn_loot(position: Vector3, item_id: String, amount: int) -> void:
 	var pickup := MeshInstance3D.new()
