@@ -11,9 +11,12 @@ var kills := 0
 var wave := 1
 var enemies_alive := 0
 var spawn_timer := 0.0
+var best_wave := 1
+const SAVE_PATH := "user://progress.cfg"
 
 func _ready() -> void:
 	add_to_group("game")
+	_load_progress()
 	_setup_input()
 	_build_world()
 	_build_player()
@@ -28,7 +31,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _setup_input() -> void:
-	var keys := {"move_left": KEY_A, "move_right": KEY_D, "move_forward": KEY_W, "move_back": KEY_S, "attack": KEY_SPACE, "special": KEY_E}
+	var keys := {"move_left": KEY_A, "move_right": KEY_D, "move_forward": KEY_W, "move_back": KEY_S, "attack": KEY_SPACE, "special": KEY_E, "dash": KEY_SHIFT}
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -102,6 +105,8 @@ func _build_player() -> void:
 func _start_wave() -> void:
 	spawn_timer = 0.0
 	var count := mini(3 + wave, 12)
+	best_wave = maxi(best_wave, wave)
+	_save_progress()
 	message_label.text = "WAVE %d  •  ENEMIES INCOMING" % wave if message_label else ""
 	for i in range(count):
 		var enemy := CharacterBody3D.new()
@@ -117,6 +122,7 @@ func _start_wave() -> void:
 func _on_enemy_defeated() -> void:
 	enemies_alive = maxi(0, enemies_alive - 1)
 	kills += 1
+	_save_progress()
 	message_label.text = "VOIDLING DEFEATED  +1"
 
 func _on_player_respawn() -> void:
@@ -156,8 +162,9 @@ func _build_hud() -> void:
 	_add_hold_button(root, "▼", Vector2(100, 620), "move_back")
 	_add_hold_button(root, "◀", Vector2(35, 560), "move_left")
 	_add_hold_button(root, "▶", Vector2(165, 560), "move_right")
-	_add_action_button(root, "ATTACK", Vector2(1040, 550), false)
-	_add_action_button(root, "BURST", Vector2(1130, 445), true)
+	_add_action_button(root, "ATTACK", Vector2(1040, 550), "attack")
+	_add_action_button(root, "BURST", Vector2(1130, 440), "special")
+	_add_action_button(root, "DODGE", Vector2(940, 440), "dash")
 
 func _add_hold_button(root: Control, caption: String, pos: Vector2, action: String) -> void:
 	var button := Button.new()
@@ -170,21 +177,31 @@ func _add_hold_button(root: Control, caption: String, pos: Vector2, action: Stri
 	button.button_up.connect(func(): Input.action_release(action))
 	root.add_child(button)
 
-func _add_action_button(root: Control, caption: String, pos: Vector2, is_special: bool) -> void:
+func _add_action_button(root: Control, caption: String, pos: Vector2, action: String) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.position = pos
 	button.size = Vector2(150, 92)
 	button.add_theme_font_size_override("font_size", 22)
-	button.modulate = Color(0.48, 0.22, 0.72) if is_special else Color(0.12, 0.48, 0.78)
-	if is_special:
-		button.pressed.connect(func(): player.call("_special_attack"))
-	else:
-		button.pressed.connect(func(): player.call("_attack", 2.5, 28))
+	button.modulate = Color(0.48, 0.22, 0.72) if action == "special" else (Color(0.18, 0.55, 0.38) if action == "dash" else Color(0.12, 0.48, 0.78))
+	button.pressed.connect(func(): Input.action_press(action))
+	button.button_up.connect(func(): Input.action_release(action))
 	root.add_child(button)
 
 func _update_hud() -> void:
 	if not is_instance_valid(player):
 		return
 	health_label.text = "HP  %d / %d     KILLS  %d" % [int(player.get("health")), int(player.get("max_health")), kills]
-	wave_label.text = "WAVE  %d     VOIDLINGS  %d" % [wave, enemies_alive]
+	wave_label.text = "WAVE  %d     VOIDLINGS  %d     BEST  %d" % [wave, enemies_alive, best_wave]
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) == OK:
+		best_wave = int(config.get_value("progress", "best_wave", 1))
+		kills = int(config.get_value("progress", "total_kills", 0))
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.set_value("progress", "best_wave", best_wave)
+	config.set_value("progress", "total_kills", kills)
+	config.save(SAVE_PATH)
