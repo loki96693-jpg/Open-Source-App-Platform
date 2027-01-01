@@ -63,6 +63,8 @@ func _physics_process(delta: float) -> void:
 			attack_timer = 1.25
 	velocity.y = 0
 	move_and_slide()
+	global_position.x = clampf(global_position.x, -13.5, 13.5)
+	global_position.z = clampf(global_position.z, -13.5, 13.5)
 
 func take_damage(amount: int) -> void:
 	health -= amount
