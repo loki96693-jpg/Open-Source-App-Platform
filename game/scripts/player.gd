@@ -217,7 +217,6 @@ func _spawn_slash_effect(radius: float, burst: bool) -> void:
 	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ring.material_override = ring_mat
 	ring.position = Vector3(0, 0.12, 0)
-	ring.rotation.x = PI * 0.5
 	add_child(ring)
 	var tween := create_tween()
 	tween.tween_property(ring, "scale", Vector3.ONE * (1.35 if burst else 1.18), 0.22)
