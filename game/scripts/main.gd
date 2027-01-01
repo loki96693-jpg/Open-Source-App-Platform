@@ -90,9 +90,9 @@ func _build_world() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 19.0
 	camera.position = Vector3(0, 15, 17)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
 	camera.current = true
 	add_child(camera)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
