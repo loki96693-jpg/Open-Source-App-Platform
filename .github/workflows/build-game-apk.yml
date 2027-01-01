@@ -92,3 +92,27 @@ jobs:
           path: gdlint-report.txt
           if-no-files-found: warn
           retention-days: 14
+  gdunit-tests:
+    name: GdUnit4 automated gameplay tests
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.8
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install GdUnit4 (Godot 4.8 compatible revision)
+        run: |
+          git clone https://github.com/godot-gdunit-labs/gdUnit4.git /tmp/gdUnit4
+          git -C /tmp/gdUnit4 checkout 264f025235efb8e77024795fb555132c32291890
+          mkdir -p game/addons
+          cp -a /tmp/gdUnit4/addons/gdUnit4 game/addons/
+
+      - name: Import Godot project
+        run: godot --headless --editor --path game --quit
+
+      - name: Run gameplay unit tests
+        run: |
+          cd game
+          chmod +x addons/gdUnit4/runtest.sh
+          ./addons/gdUnit4/runtest.sh --godot_binary "$(command -v godot)" -a res://tests
