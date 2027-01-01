@@ -28,3 +28,12 @@ The APK is a debug build for testing, not a Play Store release. Progress is save
 2. Add animated character models, VFX, sound and boss patterns.
 3. Add stage selection, equipment and persistent player progression.
 4. Profile and optimise performance on real Android hardware.
+
+## Automated code review and testing
+
+- **CodeRabbit** reviews pull requests and suggests code changes. The repository includes `.coderabbit.yaml`; activate the GitHub App for this repository at https://github.com/marketplace/coderabbit-ai. App installation and repository authorization must be completed by the repository owner.
+- **GDScript Toolkit** runs `gdlint` in GitHub Actions and publishes a `gdscript-static-review` report artifact.
+- **GdUnit4** runs gameplay regression tests in GitHub Actions. The workflow pins a Godot 4.8-compatible GdUnit4 revision because the latest stable 6.2.x line does not list Godot 4.8 as compatible.
+- Current unit tests cover player starting health, damage/invulnerability, dash cooldown behavior and basic enemy damage.
+
+Open the repository Actions tab to inspect each tool's test result and download available reports.
