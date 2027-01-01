@@ -6,10 +6,13 @@ var health := 55
 var speed := 2.2
 var attack_timer := 0.0
 var is_boss := false
+var body_visual: MeshInstance3D
+var body_material: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("enemies")
-	var body := MeshInstance3D.new()
+	body_visual = MeshInstance3D.new()
+	var body := body_visual
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.36 if not is_boss else 0.72
 	mesh.height = 1.2 if not is_boss else 2.3
@@ -20,8 +23,26 @@ func _ready() -> void:
 	mat.emission = Color(0.35, 0.02, 0.08) if not is_boss else Color(0.55, 0.04, 0.9)
 	mat.emission_energy_multiplier = 1.0 if not is_boss else 1.8
 	body.material_override = mat
+	body_material = mat
 	body.position.y = 0.62 if not is_boss else 1.15
 	add_child(body)
+	if is_boss:
+		var aura := MeshInstance3D.new()
+		var aura_mesh := TorusMesh.new()
+		aura_mesh.inner_radius = 0.95
+		aura_mesh.outer_radius = 1.02
+		aura.mesh = aura_mesh
+		var aura_mat := StandardMaterial3D.new()
+		aura_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		aura_mat.albedo_color = Color(0.72, 0.16, 1.0, 0.8)
+		aura_mat.emission_enabled = true
+		aura_mat.emission = Color(0.55, 0.05, 1.0)
+		aura_mat.emission_energy_multiplier = 3.0
+		aura_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		aura.material_override = aura_mat
+		aura.position.y = 0.12
+		aura.rotation.x = PI * 0.5
+		add_child(aura)
 	var eye := MeshInstance3D.new()
 	var eye_mesh := SphereMesh.new()
 	eye_mesh.radius = 0.11 if not is_boss else 0.2
@@ -98,6 +119,13 @@ func _physics_process(delta: float) -> void:
 
 func take_damage(amount: int) -> void:
 	health -= amount
+	if is_instance_valid(body_visual) and is_instance_valid(body_material):
+		body_visual.scale = Vector3(1.16, 0.88, 1.16)
+		var hit_tween := create_tween()
+		hit_tween.tween_property(body_visual, "scale", Vector3.ONE, 0.12)
+		var original_color := Color(0.35, 0.08, 0.55) if is_boss else Color(0.62, 0.16, 0.28)
+		body_material.albedo_color = Color(1.0, 0.82, 0.72)
+		hit_tween.parallel().tween_property(body_material, "albedo_color", original_color, 0.16)
 	if health <= 0:
 		if defeated_callback.is_valid():
 			defeated_callback.call(global_position, is_boss)
