@@ -108,6 +108,12 @@ jobs:
           mkdir -p game/addons
           cp -a /tmp/gdUnit4/addons/gdUnit4 game/addons/
 
+      - name: Install virtual display and runtime libraries
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb fontconfig libfontconfig1 libx11-6 libx11-xcb1 libxext6 libxrender1 libxi6 libxrandr2 libxcursor1 libxinerama1 libwayland-client0 libgl1 libglx-mesa0 libasound2
+          rm -rf /var/lib/apt/lists/*
+
       - name: Import Godot project
         run: godot --headless --editor --path game --quit
 
@@ -115,4 +121,4 @@ jobs:
         run: |
           cd game
           chmod +x addons/gdUnit4/runtest.sh
-          ./addons/gdUnit4/runtest.sh --godot_binary "$(command -v godot)" -a res://tests
+          xvfb-run --auto-servernum ./addons/gdUnit4/runtest.sh --godot_binary "$(command -v godot)" -a res://tests --audio-driver Dummy --display-driver x11 --rendering-driver opengl3 --screen 0
