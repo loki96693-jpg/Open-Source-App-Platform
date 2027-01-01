@@ -40,7 +40,7 @@ func _ready() -> void:
 		aura_mat.emission_energy_multiplier = 3.0
 		aura_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		aura.material_override = aura_mat
-		aura.position.y = 0.12undefined
+		aura.position.y = 0.12
 		add_child(aura)
 	var eye := MeshInstance3D.new()
 	var eye_mesh := SphereMesh.new()
