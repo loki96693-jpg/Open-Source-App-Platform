@@ -35,6 +35,37 @@ func _ready() -> void:
 	eye.material_override = eye_mat
 	eye.position = Vector3(0, 1.05 if not is_boss else 1.9, -0.3)
 	add_child(eye)
+	# Jagged crown and armored shoulders distinguish elite enemies from the hero.
+	var horn_mat := StandardMaterial3D.new()
+	horn_mat.albedo_color = Color(0.12, 0.055, 0.19) if is_boss else Color(0.22, 0.07, 0.12)
+	horn_mat.metallic = 0.42
+	var horn_count := 4 if is_boss else 2
+	for i in range(horn_count):
+		var horn := MeshInstance3D.new()
+		var horn_mesh := ConeMesh.new()
+		horn_mesh.top_radius = 0.0
+		horn_mesh.bottom_radius = 0.22 if is_boss else 0.13
+		horn_mesh.height = 0.9 if is_boss else 0.48
+		horn.mesh = horn_mesh
+		horn.material_override = horn_mat
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var row := floori(float(i) / 2.0)
+		horn.position = Vector3(side * (0.42 if is_boss else 0.23), (2.12 if is_boss else 1.1) - float(row) * 0.16, -0.08)
+		horn.rotation.z = side * -0.42
+		add_child(horn)
+	var armor_mat := StandardMaterial3D.new()
+	armor_mat.albedo_color = Color(0.16, 0.055, 0.24) if is_boss else Color(0.30, 0.09, 0.16)
+	armor_mat.metallic = 0.65
+	for side in [-1.0, 1.0]:
+		var shoulder := MeshInstance3D.new()
+		var shoulder_mesh := SphereMesh.new()
+		shoulder_mesh.radius = 0.42 if is_boss else 0.22
+		shoulder_mesh.height = 0.5 if is_boss else 0.28
+		shoulder.mesh = shoulder_mesh
+		shoulder.material_override = armor_mat
+		shoulder.position = Vector3(side * (0.68 if is_boss else 0.34), 1.48 if is_boss else 0.82, 0.0)
+		shoulder.scale = Vector3(1.25, 0.8, 1.0)
+		add_child(shoulder)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38 if not is_boss else 0.75
