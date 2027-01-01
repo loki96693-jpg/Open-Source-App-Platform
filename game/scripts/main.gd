@@ -68,18 +68,26 @@ func _build_world() -> void:
 	add_child(floor_body)
 
 	for i in range(12):
-		var pillar := MeshInstance3D.new()
+		var pillar_body := StaticBody3D.new()
+		var mesh_instance := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = 0.28
 		mesh.bottom_radius = 0.38
 		mesh.height = 1.8
-		pillar.mesh = mesh
+		mesh_instance.mesh = mesh
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.18, 0.25, 0.38)
-		pillar.material_override = mat
+		mesh_instance.material_override = mat
+		pillar_body.add_child(mesh_instance)
+		var pillar_collision := CollisionShape3D.new()
+		var pillar_shape := CylinderShape3D.new()
+		pillar_shape.radius = 0.38
+		pillar_shape.height = 1.8
+		pillar_collision.shape = pillar_shape
+		pillar_body.add_child(pillar_collision)
 		var angle := TAU * float(i) / 12.0
-		pillar.position = Vector3(cos(angle) * 12.0, 0.9, sin(angle) * 12.0)
-		add_child(pillar)
+		pillar_body.position = Vector3(cos(angle) * 12.0, 0.9, sin(angle) * 12.0)
+		add_child(pillar_body)
 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-55, -25, 0)
