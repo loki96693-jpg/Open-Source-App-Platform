@@ -117,6 +117,10 @@ func _build_player() -> void:
 	player.add_to_group("player")
 	add_child(player)
 	player.set("auto_mode", true)
+	player.set("max_health", 100 + (player_level - 1) * 12)
+	player.set("health", int(player.get("max_health")))
+	player.set("attack_power", 28 + (player_level - 1) * 4)
+	stage = maxi(stage, int(best_stage))
 
 func _start_stage() -> void:
 	stage_cleared = false
@@ -318,6 +322,7 @@ func _load_progress() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) == OK:
 		best_stage = int(config.get_value("progress", "best_stage", 1))
+		stage = int(config.get_value("progress", "current_stage", best_stage))
 		total_kills = int(config.get_value("progress", "total_kills", 0))
 		gold = int(config.get_value("progress", "gold", 0))
 		exp_points = int(config.get_value("progress", "exp", 0))
@@ -327,6 +332,7 @@ func _load_progress() -> void:
 func _save_progress() -> void:
 	var config := ConfigFile.new()
 	config.set_value("progress", "best_stage", best_stage)
+	config.set_value("progress", "current_stage", stage)
 	config.set_value("progress", "total_kills", total_kills)
 	config.set_value("progress", "gold", gold)
 	config.set_value("progress", "exp", exp_points)
