@@ -7,6 +7,9 @@ var max_health := MAX_HEALTH
 var attack_cooldown := 0.0
 var special_cooldown := 0.0
 var invulnerable := 0.0
+var dash_cooldown := 0.0
+var dash_time := 0.0
+var last_move_direction := Vector3.FORWARD
 
 func _ready() -> void:
 	var body := MeshInstance3D.new()
@@ -49,10 +52,20 @@ func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	special_cooldown = maxf(0.0, special_cooldown - delta)
 	invulnerable = maxf(0.0, invulnerable - delta)
+	dash_cooldown = maxf(0.0, dash_cooldown - delta)
+	dash_time = maxf(0.0, dash_time - delta)
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Vector3(input_dir.x, 0, input_dir.y)
-	velocity.x = direction.x * SPEED
-	velocity.z = direction.z * SPEED
+	if direction.length() > 0.1:
+		last_move_direction = direction.normalized()
+	if Input.is_action_just_pressed("dash"):
+		start_dash()
+	if dash_time > 0.0:
+		velocity.x = last_move_direction.x * 17.0
+		velocity.z = last_move_direction.z * 17.0
+	else:
+		velocity.x = direction.x * SPEED
+		velocity.z = direction.z * SPEED
 	velocity.y = 0
 	if direction.length() > 0.1:
 		look_at(global_position + direction, Vector3.UP)
@@ -66,6 +79,9 @@ func _attack(radius: float, damage: int) -> void:
 	if attack_cooldown > 0:
 		return
 	attack_cooldown = 0.42
+	_deal_area_damage(radius, damage)
+
+func _deal_area_damage(radius: float, damage: int) -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy) and global_position.distance_to(enemy.global_position) <= radius:
 			enemy.call("take_damage", damage)
@@ -74,7 +90,14 @@ func _special_attack() -> void:
 	if special_cooldown > 0:
 		return
 	special_cooldown = 5.0
-	_attack(5.5, 55)
+	_deal_area_damage(5.5, 55)
+
+func start_dash() -> void:
+	if dash_cooldown > 0.0:
+		return
+	dash_cooldown = 2.4
+	dash_time = 0.18
+	invulnerable = maxf(invulnerable, 0.28)
 
 func take_damage(amount: int) -> void:
 	if invulnerable > 0:
