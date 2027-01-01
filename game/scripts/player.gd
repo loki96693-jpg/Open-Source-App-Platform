@@ -70,6 +70,8 @@ func _physics_process(delta: float) -> void:
 	if direction.length() > 0.1:
 		look_at(global_position + direction, Vector3.UP)
 	move_and_slide()
+	global_position.x = clampf(global_position.x, -13.5, 13.5)
+	global_position.z = clampf(global_position.z, -13.5, 13.5)
 	if Input.is_action_just_pressed("attack"):
 		_attack(2.5, 28)
 	if Input.is_action_just_pressed("special"):
