@@ -41,6 +41,65 @@ func _ready() -> void:
 	core.material_override = core_mat
 	core.position = Vector3(0, 1.55, -0.12)
 	add_child(core)
+
+	# Layered adventurer silhouette: shoulder guards, a flowing cape and an aether blade.
+	var armor_mat := StandardMaterial3D.new()
+	armor_mat.albedo_color = Color(0.10, 0.22, 0.38)
+	armor_mat.metallic = 0.72
+	armor_mat.roughness = 0.28
+	var trim_mat := StandardMaterial3D.new()
+	trim_mat.albedo_color = Color(0.92, 0.62, 0.20)
+	trim_mat.metallic = 0.8
+	for side in [-1.0, 1.0]:
+		var shoulder := MeshInstance3D.new()
+		var shoulder_mesh := SphereMesh.new()
+		shoulder_mesh.radius = 0.29
+		shoulder_mesh.height = 0.38
+		shoulder.mesh = shoulder_mesh
+		shoulder.material_override = armor_mat
+		shoulder.position = Vector3(side * 0.38, 1.18, 0.0)
+		shoulder.scale = Vector3(1.2, 0.8, 1.0)
+		add_child(shoulder)
+		var trim := MeshInstance3D.new()
+		var trim_mesh := SphereMesh.new()
+		trim_mesh.radius = 0.12
+		trim_mesh.height = 0.16
+		trim.mesh = trim_mesh
+		trim.material_override = trim_mat
+		trim.position = Vector3(side * 0.42, 1.27, -0.12)
+		add_child(trim)
+	var cape := MeshInstance3D.new()
+	var cape_mesh := BoxMesh.new()
+	cape_mesh.size = Vector3(0.82, 1.05, 0.12)
+	cape.mesh = cape_mesh
+	var cape_mat := StandardMaterial3D.new()
+	cape_mat.albedo_color = Color(0.48, 0.055, 0.12)
+	cape_mat.roughness = 0.78
+	cape.material_override = cape_mat
+	cape.position = Vector3(0, 0.78, 0.48)
+	cape.rotation.x = -0.16
+	add_child(cape)
+	var blade := MeshInstance3D.new()
+	var blade_mesh := BoxMesh.new()
+	blade_mesh.size = Vector3(0.12, 0.95, 0.055)
+	blade.mesh = blade_mesh
+	var blade_mat := StandardMaterial3D.new()
+	blade_mat.albedo_color = Color(0.35, 0.88, 1.0)
+	blade_mat.emission_enabled = true
+	blade_mat.emission = Color(0.08, 0.55, 1.0)
+	blade_mat.emission_energy_multiplier = 2.2
+	blade.material_override = blade_mat
+	blade.position = Vector3(0.48, 0.78, -0.18)
+	blade.rotation.z = -0.32
+	add_child(blade)
+	var hilt := MeshInstance3D.new()
+	var hilt_mesh := BoxMesh.new()
+	hilt_mesh.size = Vector3(0.34, 0.09, 0.12)
+	hilt.mesh = hilt_mesh
+	hilt.material_override = trim_mat
+	hilt.position = Vector3(0.48, 0.34, -0.18)
+	add_child(hilt)
+
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38
