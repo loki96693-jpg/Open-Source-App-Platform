@@ -12,8 +12,12 @@ var dash_cooldown := 0.0
 var dash_time := 0.0
 var last_move_direction := Vector3.FORWARD
 var auto_decision_timer := 0.0
+var visual_root: Node3D
 
 func _ready() -> void:
+	visual_root = Node3D.new()
+	visual_root.name = "HeroVisuals"
+	add_child(visual_root)
 	var body := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.38
@@ -27,7 +31,7 @@ func _ready() -> void:
 	mat.emission_energy_multiplier = 0.6
 	body.material_override = mat
 	body.position.y = 0.72
-	add_child(body)
+	visual_root.add_child(body)
 	var core := MeshInstance3D.new()
 	var orb := SphereMesh.new()
 	orb.radius = 0.19
@@ -40,7 +44,7 @@ func _ready() -> void:
 	core_mat.emission_energy_multiplier = 2.0
 	core.material_override = core_mat
 	core.position = Vector3(0, 1.55, -0.12)
-	add_child(core)
+	visual_root.add_child(core)
 
 	# Layered adventurer silhouette: shoulder guards, a flowing cape and an aether blade.
 	var armor_mat := StandardMaterial3D.new()
@@ -59,7 +63,7 @@ func _ready() -> void:
 		shoulder.material_override = armor_mat
 		shoulder.position = Vector3(side * 0.38, 1.18, 0.0)
 		shoulder.scale = Vector3(1.2, 0.8, 1.0)
-		add_child(shoulder)
+		visual_root.add_child(shoulder)
 		var trim := MeshInstance3D.new()
 		var trim_mesh := SphereMesh.new()
 		trim_mesh.radius = 0.12
@@ -67,7 +71,7 @@ func _ready() -> void:
 		trim.mesh = trim_mesh
 		trim.material_override = trim_mat
 		trim.position = Vector3(side * 0.42, 1.27, -0.12)
-		add_child(trim)
+		visual_root.add_child(trim)
 	var cape := MeshInstance3D.new()
 	var cape_mesh := BoxMesh.new()
 	cape_mesh.size = Vector3(0.82, 1.05, 0.12)
@@ -78,7 +82,7 @@ func _ready() -> void:
 	cape.material_override = cape_mat
 	cape.position = Vector3(0, 0.78, 0.48)
 	cape.rotation.x = -0.16
-	add_child(cape)
+	visual_root.add_child(cape)
 	var blade := MeshInstance3D.new()
 	var blade_mesh := BoxMesh.new()
 	blade_mesh.size = Vector3(0.12, 0.95, 0.055)
@@ -91,14 +95,14 @@ func _ready() -> void:
 	blade.material_override = blade_mat
 	blade.position = Vector3(0.48, 0.78, -0.18)
 	blade.rotation.z = -0.32
-	add_child(blade)
+	visual_root.add_child(blade)
 	var hilt := MeshInstance3D.new()
 	var hilt_mesh := BoxMesh.new()
 	hilt_mesh.size = Vector3(0.34, 0.09, 0.12)
 	hilt.mesh = hilt_mesh
 	hilt.material_override = trim_mat
 	hilt.position = Vector3(0.48, 0.34, -0.18)
-	add_child(hilt)
+	visual_root.add_child(hilt)
 
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -135,6 +139,9 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0
 	if direction.length() > 0.1:
 		look_at(global_position + direction, Vector3.UP)
+	if is_instance_valid(visual_root):
+		visual_root.position.y = sin(Time.get_ticks_msec() * 0.006) * 0.035
+		visual_root.rotation.z = lerpf(visual_root.rotation.z, -0.045 if direction.length() > 0.1 else 0.0, delta * 5.0)
 	move_and_slide()
 	global_position.x = clampf(global_position.x, -13.5, 13.5)
 	global_position.z = clampf(global_position.z, -13.5, 13.5)
@@ -180,6 +187,7 @@ func _attack(radius: float, damage: int) -> void:
 	if attack_cooldown > 0.0:
 		return
 	attack_cooldown = 0.42
+	_spawn_slash_effect(radius, false)
 	_deal_area_damage(radius, damage)
 
 func _deal_area_damage(radius: float, damage: int) -> void:
@@ -191,7 +199,50 @@ func _special_attack() -> void:
 	if special_cooldown > 0.0:
 		return
 	special_cooldown = 5.0
+	_spawn_slash_effect(5.5, true)
 	_deal_area_damage(5.5, attack_power * 2)
+
+func _spawn_slash_effect(radius: float, burst: bool) -> void:
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = radius * (0.72 if burst else 0.78)
+	ring_mesh.outer_radius = radius * (0.76 if burst else 0.82)
+	ring.mesh = ring_mesh
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_mat.albedo_color = Color(0.22, 0.82, 1.0, 0.9) if not burst else Color(0.72, 0.35, 1.0, 0.95)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = ring_mat.albedo_color
+	ring_mat.emission_energy_multiplier = 3.0
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = ring_mat
+	ring.position = Vector3(0, 0.12, 0)
+	ring.rotation.x = PI * 0.5
+	add_child(ring)
+	var tween := create_tween()
+	tween.tween_property(ring, "scale", Vector3.ONE * (1.35 if burst else 1.18), 0.22)
+	tween.parallel().tween_property(ring_mat, "albedo_color:a", 0.0, 0.22)
+	tween.tween_callback(ring.queue_free)
+	if burst:
+		for i in range(12):
+			var spark := MeshInstance3D.new()
+			var spark_mesh := SphereMesh.new()
+			spark_mesh.radius = 0.07
+			spark_mesh.height = 0.14
+			spark.mesh = spark_mesh
+			var spark_mat := StandardMaterial3D.new()
+			spark_mat.albedo_color = Color(0.55, 0.9, 1.0)
+			spark_mat.emission_enabled = true
+			spark_mat.emission = Color(0.2, 0.65, 1.0)
+			spark_mat.emission_energy_multiplier = 3.0
+			spark.material_override = spark_mat
+			add_child(spark)
+			var angle := TAU * float(i) / 12.0
+			var destination := Vector3(cos(angle) * radius, 0.35, sin(angle) * radius)
+			var spark_tween := create_tween()
+			spark_tween.tween_property(spark, "position", destination, 0.28)
+			spark_tween.parallel().tween_property(spark, "scale", Vector3.ZERO, 0.28)
+			spark_tween.tween_callback(spark.queue_free)
 
 func start_dash() -> void:
 	if dash_cooldown > 0.0:
