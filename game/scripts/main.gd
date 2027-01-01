@@ -184,7 +184,7 @@ func _add_action_button(root: Control, caption: String, pos: Vector2, action: St
 	button.size = Vector2(150, 92)
 	button.add_theme_font_size_override("font_size", 22)
 	button.modulate = Color(0.48, 0.22, 0.72) if action == "special" else (Color(0.18, 0.55, 0.38) if action == "dash" else Color(0.12, 0.48, 0.78))
-	button.pressed.connect(func(): Input.action_press(action))
+	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	root.add_child(button)
 
