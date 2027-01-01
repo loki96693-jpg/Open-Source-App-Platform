@@ -1,39 +1,37 @@
-# Echoes of Aether — Android Prototype
+# Echoes of Aether — Android 2.5D Action RPG
 
-A free-to-play 2.5D fantasy action-survival prototype built with Godot 4.8.
+A free-to-play anime-inspired fantasy action RPG prototype built with Godot 4.8.
 
-## Current prototype
-- 3D arena with a fixed angled camera for a 2.5D presentation
-- Touch movement controls and keyboard support
-- Basic melee attack, area burst and short dodge dash
-- Chasing enemies, health, waves and kill counter
-- Local save for best wave and total kills
-- Android debug APK export through GitHub Actions
+## Gameplay systems
+- 2.5D fantasy arena combat with touch and keyboard controls
+- Toggleable **AUTO battle**: the hero finds the nearest enemy, moves into range, attacks and uses the burst skill
+- Stage progression: clear enemy waves to advance; every fifth stage includes a boss
+- Farming rewards: enemies grant EXP and gold; defeated enemies drop collectible crafting materials
+- Character progression: EXP levels the hero, increasing maximum HP and attack power
+- Gold upgrades: spend gold on additional attack power
+- Inventory: collect Aether Shards, Slime Cores and Boss Crystals
+- Local save: current/best stage, level, EXP, gold, inventory and total kills persist on device
 
 ## Controls
-- Android: directional pad, ATTACK, BURST and DODGE
+- Android: directional pad, ATTACK, BURST, DODGE and AUTO toggle
 - Keyboard: WASD to move, Space to attack, E for burst, Shift to dodge
+- AUTO ON: the hero automatically approaches enemies and attacks; AUTO OFF returns movement to manual control
+- UPGRADE ATK: spend gold to increase attack power
 
 ## Build APK in the cloud
 1. Open the repository Actions tab.
-2. Select Build Echoes of Aether APK.
-3. Choose Run workflow on branch main.
-4. Download artifact echoes-of-aether-android-apk after success.
+2. Select **Build Echoes of Aether APK**.
+3. Choose **Run workflow** on branch main.
+4. Download artifact `echoes-of-aether-android-apk` after a successful run.
 5. Extract the ZIP and install the debug APK on Android.
 
-The APK is a debug build for testing, not a Play Store release. Progress is saved locally on the device.
+The APK is a debug build for testing, not a Play Store release. Progress is saved locally on the device. Auto battle is an in-game feature and does not run while the app is closed.
 
-## Next milestones
-1. Test APK on multiple Android aspect ratios and touch layouts.
-2. Add animated character models, VFX, sound and boss patterns.
-3. Add stage selection, equipment and persistent player progression.
-4. Profile and optimise performance on real Android hardware.
+## Quality checks
+- Godot 4.8 headless project import and runtime smoke test
+- Android debug APK export
+- GDScript Toolkit static review report
+- GdUnit4 gameplay regression tests
 
-## Automated code review and testing
-
-- **GDScript Toolkit** runs `gdlint` in GitHub Actions and publishes a `gdscript-static-review` report artifact.
-- **GdUnit4** runs gameplay regression tests in GitHub Actions. The workflow pins a Godot 4.8-compatible GdUnit4 revision because the latest stable 6.2.x line does not list Godot 4.8 as compatible.
-- Current unit tests cover player starting health, damage/invulnerability, dash cooldown behavior and basic enemy damage.
-- Arena pillars use physics collision and player/enemy movement is clamped to the playable arena bounds.
-
-Open the repository Actions tab to inspect each tool's test result and download available reports.
+## Development notes
+The current build uses procedural placeholder character/enemy meshes. The next visual milestone is replacing them with animated anime-style characters, boss models, skill effects, UI art and sound assets under compatible free licenses.
