@@ -35,6 +35,9 @@ jobs:
           cd game
           godot --headless --editor --path . --quit
 
+      - name: Runtime smoke test
+        run: godot --headless --path game --quit-after 5
+
       - name: Export debug APK
         run: |
           mkdir -p game/build
