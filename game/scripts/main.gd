@@ -21,6 +21,7 @@ var exp_points := 0
 var player_level := 1
 var inventory := {"aether_shard": 0, "slime_core": 0, "boss_crystal": 0}
 var loot_nodes: Array[Dictionary] = []
+var _loaded_attack_power := 28
 
 func _ready() -> void:
 	add_to_group("game")
@@ -67,6 +68,7 @@ func _build_world() -> void:
 	floor_mat.albedo_color = Color(0.10, 0.15, 0.22)
 	floor_mesh.material_override = floor_mat
 	floor_body.add_child(floor_mesh)
+	floor_body.add_to_group("arena_floor")
 	var floor_collision := CollisionShape3D.new()
 	var floor_shape := BoxShape3D.new()
 	floor_shape.size = Vector3(30, 0.4, 30)
@@ -95,6 +97,7 @@ func _build_world() -> void:
 		pillar_body.add_child(pillar_collision)
 		var angle := TAU * float(i) / 12.0
 		pillar_body.position = Vector3(cos(angle) * 12.0, 0.9, sin(angle) * 12.0)
+		pillar_body.add_to_group("arena_pillars")
 		add_child(pillar_body)
 
 	var light := DirectionalLight3D.new()
@@ -109,6 +112,36 @@ func _build_world() -> void:
 	add_child(camera)
 	camera.look_at(Vector3.ZERO, Vector3.UP)
 
+
+func _get_world_name() -> String:
+	var world_names := ["ANCIENT RUINS", "CURSED FOREST", "DRAGON ABYSS", "FROZEN KINGDOM", "LAST ARCANE"]
+	return world_names[mini(int((stage - 1) / 10), world_names.size() - 1)]
+
+func _apply_stage_theme() -> void:
+	var floor_colors := [Color(0.10, 0.15, 0.22), Color(0.07, 0.16, 0.12), Color(0.17, 0.08, 0.19), Color(0.10, 0.17, 0.23), Color(0.18, 0.10, 0.12)]
+	var pillar_colors := [Color(0.18, 0.25, 0.38), Color(0.12, 0.28, 0.20), Color(0.31, 0.12, 0.28), Color(0.30, 0.40, 0.52), Color(0.42, 0.18, 0.20)]
+	var sky_colors := [Color(0.035, 0.055, 0.11), Color(0.025, 0.09, 0.065), Color(0.10, 0.025, 0.12), Color(0.035, 0.08, 0.14), Color(0.12, 0.025, 0.045)]
+	var theme_index := mini(int((stage - 1) / 10), 4)
+	for floor_node in get_tree().get_nodes_in_group("arena_floor"):
+		var floor_mesh := floor_node.get_child(0) as MeshInstance3D
+		if floor_mesh:
+			var floor_material := StandardMaterial3D.new()
+			floor_material.albedo_color = floor_colors[theme_index]
+			floor_material.roughness = 0.82
+			floor_mesh.material_override = floor_material
+	for pillar_node in get_tree().get_nodes_in_group("arena_pillars"):
+		var pillar_mesh := pillar_node.get_child(0) as MeshInstance3D
+		if pillar_mesh:
+			var pillar_material := StandardMaterial3D.new()
+			pillar_material.albedo_color = pillar_colors[theme_index]
+			pillar_material.metallic = 0.28
+			pillar_mesh.material_override = pillar_material
+	for world_node in get_tree().get_nodes_in_group("world_environment"):
+		pass
+	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if env_node and env_node.environment:
+		env_node.environment.background_color = sky_colors[theme_index]
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "AetherHero"
@@ -119,15 +152,16 @@ func _build_player() -> void:
 	player.set("auto_mode", true)
 	player.set("max_health", 100 + (player_level - 1) * 12)
 	player.set("health", int(player.get("max_health")))
-	player.set("attack_power", 28 + (player_level - 1) * 4)
+	player.set("attack_power", _loaded_attack_power)
 	stage = maxi(stage, int(best_stage))
 
 func _start_stage() -> void:
+	_apply_stage_theme()
 	stage_cleared = false
 	spawn_timer = 0.0
 	var count := mini(3 + stage * 2, 18)
 	best_stage = maxi(best_stage, stage)
-	status_label.text = "STAGE %d • DEFEAT ALL ENEMIES" % stage if status_label else ""
+	status_label.text = "%s • STAGE %d" % [_get_world_name(), stage] if status_label else ""
 	for i in range(count):
 		_spawn_enemy(i, count, false)
 	if stage % 5 == 0:
@@ -186,7 +220,10 @@ func _collect_nearby_loot() -> void:
 			loot_nodes.remove_at(i)
 			continue
 		node.rotate_y(2.0 * get_process_delta_time())
-		if player.global_position.distance_to(node.global_position) < 1.65:
+		var loot_distance := player.global_position.distance_to(node.global_position)
+		if bool(player.get("auto_mode")) and loot_distance < 7.0 and loot_distance > 0.05:
+			node.global_position = node.global_position.move_toward(player.global_position + Vector3.UP * 0.5, get_process_delta_time() * 5.5)
+		if loot_distance < 1.65:
 			var item_id: String = loot["item"]
 			inventory[item_id] = int(inventory.get(item_id, 0)) + int(loot["amount"])
 			node.queue_free()
@@ -327,6 +364,7 @@ func _load_progress() -> void:
 		gold = int(config.get_value("progress", "gold", 0))
 		exp_points = int(config.get_value("progress", "exp", 0))
 		player_level = int(config.get_value("progress", "level", 1))
+		_loaded_attack_power = int(config.get_value("progress", "attack_power", 28 + (player_level - 1) * 4))
 		inventory = config.get_value("progress", "inventory", inventory)
 
 func _save_progress() -> void:
@@ -337,5 +375,6 @@ func _save_progress() -> void:
 	config.set_value("progress", "gold", gold)
 	config.set_value("progress", "exp", exp_points)
 	config.set_value("progress", "level", player_level)
+	config.set_value("progress", "attack_power", int(player.get("attack_power")) if is_instance_valid(player) else _loaded_attack_power)
 	config.set_value("progress", "inventory", inventory)
 	config.save(SAVE_PATH)
