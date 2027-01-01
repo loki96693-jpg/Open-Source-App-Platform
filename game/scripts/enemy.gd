@@ -42,7 +42,7 @@ func _ready() -> void:
 	var horn_count := 4 if is_boss else 2
 	for i in range(horn_count):
 		var horn := MeshInstance3D.new()
-		var horn_mesh := ConeMesh.new()
+		var horn_mesh := CylinderMesh.new()
 		horn_mesh.top_radius = 0.0
 		horn_mesh.bottom_radius = 0.22 if is_boss else 0.13
 		horn_mesh.height = 0.9 if is_boss else 0.48
