@@ -136,8 +136,6 @@ func _apply_stage_theme() -> void:
 			pillar_material.albedo_color = pillar_colors[theme_index]
 			pillar_material.metallic = 0.28
 			pillar_mesh.material_override = pillar_material
-	for world_node in get_tree().get_nodes_in_group("world_environment"):
-		pass
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node and env_node.environment:
 		env_node.environment.background_color = sky_colors[theme_index]
