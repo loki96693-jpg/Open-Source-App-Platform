@@ -131,3 +131,57 @@ jobs:
           cd game
           chmod +x addons/gdUnit4/runtest.sh
           xvfb-run --auto-servernum ./addons/gdUnit4/runtest.sh --godot_binary "$(command -v godot)" -a res://tests --audio-driver Dummy --display-driver x11 --rendering-driver opengl3 --screen 0
+
+
+  android-emulator-smoke-test:
+    name: Install and launch APK on Android Emulator
+    needs: android
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: echoes-of-aether-android-apk
+          path: artifacts
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools emulator'
+
+      - name: Boot emulator, install and launch game
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: |
+            set -euxo pipefail
+            APK="$(find artifacts -name '*.apk' -print -quit)"
+            test -n "$APK"
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell monkey -p org.loki.echoesofaether 1
+            sleep 25
+            adb shell pidof org.loki.echoesofaether
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'
+            mkdir -p emulator-test-output
+            adb exec-out screencap -p > emulator-test-output/launch-screen.png
+            test -s emulator-test-output/launch-screen.png
+            adb logcat -d -t 5000 > emulator-test-output/logcat.txt
+            if grep -Ei 'FATAL EXCEPTION|Fatal signal|SCRIPT ERROR|Failed to load script' emulator-test-output/logcat.txt; then
+              echo 'Android emulator reported a fatal or Godot script error.'
+              exit 1
+            fi
+
+      - name: Upload emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-diagnostics
+          path: emulator-test-output/
+          if-no-files-found: warn
+          retention-days: 14
