@@ -1,6 +1,10 @@
 name: Generate Aether 3D Model (Free Windows Cloud)
 
 on:
+  push:
+    paths:
+      - 'game/tools/blender/**'
+      - '.github/workflows/generate-aether-model.yml'
   workflow_dispatch:
 
 permissions:
@@ -28,8 +32,9 @@ jobs:
             if ($command) { $blender = $command.Source }
           }
           if (-not $blender) { throw 'Blender executable was not found after installation.' }
-          "BLENDER_EXE=$($blender.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          & $blender.FullName --version
+          $blenderPath = if ($blender -is [System.IO.FileInfo]) { $blender.FullName } else { [string]$blender }
+          "BLENDER_EXE=$blenderPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & $blenderPath --version
 
       - name: Generate editable Blender source and animated GLB
         shell: pwsh
