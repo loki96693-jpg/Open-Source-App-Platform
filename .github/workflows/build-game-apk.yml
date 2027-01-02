@@ -171,11 +171,19 @@ jobs:
             mkdir -p emulator-test-output
             adb exec-out screencap -p > emulator-test-output/launch-screen.png
             test -s emulator-test-output/launch-screen.png
+            # Capture lightweight performance diagnostics after the launch smoke test.
+            adb shell dumpsys meminfo org.loki.echoesofaether > emulator-test-output/meminfo.txt
+            adb shell dumpsys gfxinfo org.loki.echoesofaether > emulator-test-output/gfxinfo.txt
+            adb shell dumpsys cpuinfo | grep -F 'org.loki.echoesofaether' > emulator-test-output/cpuinfo.txt || true
             adb logcat -d -t 5000 > emulator-test-output/logcat.txt
-            if grep -Ei 'FATAL EXCEPTION|Fatal signal|SCRIPT ERROR|Failed to load script' emulator-test-output/logcat.txt; then
-              echo 'Android emulator reported a fatal or Godot script error.'
+            # Fail on crashes and script/resource-load failures; keep perf counters as artifacts for trend review.
+            if grep -Ei 'FATAL EXCEPTION|Fatal signal|SCRIPT ERROR|Failed to load script|Unable to load' emulator-test-output/logcat.txt; then
+              echo 'Android emulator reported a fatal, script, or resource-load error.'
               exit 1
             fi
+            # A running process is required; diagnostics are retained even when a later assertion fails.
+            grep -E 'TOTAL PSS|TOTAL RSS' emulator-test-output/meminfo.txt || true
+            grep -E 'Total frames rendered|Janky frames|90th percentile|95th percentile|99th percentile' emulator-test-output/gfxinfo.txt || true
 
       - name: Upload emulator diagnostics
         if: always()
