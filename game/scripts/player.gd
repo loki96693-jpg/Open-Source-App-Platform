@@ -105,6 +105,14 @@ func _ready() -> void:
 	visual_root.add_child(hilt)
 	_load_external_aether_model()
 
+	# Keep gameplay collision independent of whether a custom GLB is present.
+	var collision := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.38
+	shape.height = 1.55
+	collision.shape = shape
+	add_child(collision)
+
 func _load_external_aether_model() -> void:
 	# Drop an animated GLB exported from an Android modeling app at this path.
 	# If no model exists, keep the procedural fallback so the game remains playable.
@@ -131,12 +139,6 @@ func _load_external_aether_model() -> void:
 				animation_player.play(animation_name)
 				break
 
-	var collision := CollisionShape3D.new()
-	var shape := CapsuleShape3D.new()
-	shape.radius = 0.38
-	shape.height = 1.55
-	collision.shape = shape
-	add_child(collision)
 
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
