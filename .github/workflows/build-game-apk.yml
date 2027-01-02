@@ -50,6 +50,14 @@ jobs:
             exit 1
           fi
 
+      - name: Validate optional Aether GLB model
+        run: |
+          godot --headless --path game --script res://tests/validate_aether_model.gd --quit-after 30 2>&1 | tee /tmp/aether-model.log
+          if grep -Eq "SCRIPT ERROR:|ERROR: AETHER_MODEL_CHECK" /tmp/aether-model.log; then
+            echo "Aether GLB validation failed."
+            exit 1
+          fi
+
       - name: Runtime smoke test
         run: |
           godot --headless --path game --quit-after 5 2>&1 | tee /tmp/godot-runtime.log
