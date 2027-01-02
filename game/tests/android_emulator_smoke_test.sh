@@ -52,16 +52,41 @@ if [[ "$INSTALLED" -ne 1 ]]; then
   exit 1
 fi
 adb logcat -c
-adb shell monkey -p org.loki.echoesofaether 1
-sleep 25
+adb -s emulator-5554 shell monkey -p org.loki.echoesofaether 1
 
-PID="$(adb shell pidof org.loki.echoesofaether | tr -d '\r' || true)"
+# Do not treat a live PID as proof that the Godot scene has initialized.
+# Wait for the explicit marker emitted at the end of the main scene's _ready().
+READY=0
+for attempt in $(seq 1 150); do
+  adb -s emulator-5554 logcat -d -t 5000 > emulator-test-output/startup-logcat.txt 2>&1 || true
+  if grep -Fq "EOA_BOOT_READY" emulator-test-output/startup-logcat.txt; then
+    READY=1
+    break
+  fi
+  PID="$(adb -s emulator-5554 shell pidof org.loki.echoesofaether 2>/dev/null | tr -d '\r' || true)"
+  if [[ -z "$PID" ]]; then
+    break
+  fi
+  sleep 2
+done
+
+PID="$(adb -s emulator-5554 shell pidof org.loki.echoesofaether | tr -d '\r' || true)"
 printf '%s\n' "$PID" > emulator-test-output/process-id.txt
-if [[ -z "$PID" ]]; then
-  adb logcat -d -t 5000 > emulator-test-output/logcat.txt
-  echo "Game process did not remain alive after launch."
+if [[ -z "$PID" || "$READY" -ne 1 ]]; then
+  adb -s emulator-5554 logcat -d -t 8000 > emulator-test-output/logcat.txt 2>&1 || true
+  echo "Godot main scene did not report EOA_BOOT_READY within the startup window."
   exit 1
 fi
+
+# Dismiss an emulator launcher ANR dialog if it stole focus during startup.
+adb -s emulator-5554 shell dumpsys window windows > emulator-test-output/window-before-capture.txt 2>&1 || true
+if grep -qi "Application Not Responding" emulator-test-output/window-before-capture.txt; then
+  adb -s emulator-5554 shell input keyevent 4
+  sleep 5
+fi
+# Warm up gameplay rendering before measuring frame pacing.
+adb -s emulator-5554 shell dumpsys gfxinfo org.loki.echoesofaether reset >/dev/null 2>&1 || true
+sleep 15
 
 # Activity dump formats vary by Android version; retain the dump for diagnosis
 # without failing solely because a particular Activity label is absent.
@@ -71,10 +96,10 @@ grep -Ei 'mResumedActivity|topResumedActivity|ResumedActivity|mCurrentFocus|mFoc
 
 adb exec-out screencap -p > emulator-test-output/launch-screen.png
 test -s emulator-test-output/launch-screen.png
-adb shell dumpsys meminfo org.loki.echoesofaether > emulator-test-output/meminfo.txt
-adb shell dumpsys gfxinfo org.loki.echoesofaether > emulator-test-output/gfxinfo.txt
-adb shell dumpsys cpuinfo | grep -F 'org.loki.echoesofaether' > emulator-test-output/cpuinfo.txt || true
-adb logcat -d -t 5000 > emulator-test-output/logcat.txt
+timeout 30s adb -s emulator-5554 shell dumpsys meminfo org.loki.echoesofaether > emulator-test-output/meminfo.txt 2>&1 || true
+adb -s emulator-5554 shell dumpsys gfxinfo org.loki.echoesofaether > emulator-test-output/gfxinfo.txt 2>&1 || true
+adb -s emulator-5554 shell dumpsys cpuinfo | grep -F 'org.loki.echoesofaether' > emulator-test-output/cpuinfo.txt || true
+adb -s emulator-5554 logcat -d -t 8000 > emulator-test-output/logcat.txt
 if grep -Ei 'FATAL EXCEPTION|Fatal signal|SCRIPT ERROR|Failed to load script|Unable to load' emulator-test-output/logcat.txt; then
   echo 'Android emulator reported a fatal, script, or resource-load error.'
   exit 1
