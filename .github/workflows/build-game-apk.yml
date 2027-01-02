@@ -164,7 +164,7 @@ jobs:
           disable-linux-hw-accel: true
           disable-animations: true
           script: |
-            set -euxo pipefail
+            bash -euxo pipefail <<'BASH'
             APK="$(find artifacts -name '*.apk' -print -quit)"
             test -n "$APK"
             adb install -r "$APK"
@@ -189,6 +189,7 @@ jobs:
             # A running process is required; diagnostics are retained even when a later assertion fails.
             grep -E 'TOTAL PSS|TOTAL RSS' emulator-test-output/meminfo.txt || true
             grep -E 'Total frames rendered|Janky frames|90th percentile|95th percentile|99th percentile' emulator-test-output/gfxinfo.txt || true
+            BASH
 
       - name: Upload emulator diagnostics
         if: always()
