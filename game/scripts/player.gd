@@ -103,6 +103,33 @@ func _ready() -> void:
 	hilt.material_override = trim_mat
 	hilt.position = Vector3(0.48, 0.34, -0.18)
 	visual_root.add_child(hilt)
+	_load_external_aether_model()
+
+func _load_external_aether_model() -> void:
+	# Drop an animated GLB exported from an Android modeling app at this path.
+	# If no model exists, keep the procedural fallback so the game remains playable.
+	const MODEL_PATH := "res://art/characters/aether/Aether.glb"
+	if not ResourceLoader.exists(MODEL_PATH):
+		return
+	var model_resource := load(MODEL_PATH)
+	if not model_resource is PackedScene:
+		push_warning("Aether model exists but is not an importable GLB scene: " + MODEL_PATH)
+		return
+	var model_instance := (model_resource as PackedScene).instantiate()
+	if not model_instance is Node3D:
+		push_warning("Aether GLB root must be Node3D.")
+		model_instance.queue_free()
+		return
+	for child in visual_root.get_children():
+		child.queue_free()
+	model_instance.name = "AetherImportedModel"
+	visual_root.add_child(model_instance)
+	var animation_player := model_instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if animation_player:
+		for animation_name in animation_player.get_animation_list():
+			if String(animation_name).to_lower().contains("idle"):
+				animation_player.play(animation_name)
+				break
 
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
