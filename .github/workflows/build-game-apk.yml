@@ -151,12 +151,17 @@ jobs:
 
       - name: Boot emulator, install and launch game
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Hosted Linux runners may not expose KVM; explicitly allow the emulator's TCG fallback.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-linux-hw-accel: true
           disable-animations: true
           script: |
             set -euxo pipefail
