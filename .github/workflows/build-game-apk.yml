@@ -146,6 +146,9 @@ jobs:
     needs: android
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -171,51 +174,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
           disable-linux-hw-accel: true
           disable-animations: true
-          script: |
-            bash -euxo pipefail <<'BASH'
-            APK="$(find "$GITHUB_WORKSPACE/artifacts" -type f -name '*.apk' -print -quit)"
-            if [ -z "$APK" ]; then
-              echo "APK not found. Workspace contents:"
-              find "$GITHUB_WORKSPACE" -maxdepth 4 -type f | head -n 100
-              exit 1
-            fi
-            # Recover transient ADB offline states on hosted emulator runners.
-            adb start-server
-            for attempt in $(seq 1 60); do
-              STATE="$(adb -s emulator-5554 get-state 2>/dev/null || true)"
-              if [ "$STATE" = "device" ]; then
-                BOOTED="$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-                if [ "$BOOTED" = "1" ]; then break; fi
-              else
-                adb reconnect offline >/dev/null 2>&1 || true
-              fi
-              sleep 5
-            done
-            test "$(adb -s emulator-5554 get-state)" = "device"
-            test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = "1"
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell monkey -p org.loki.echoesofaether 1
-            sleep 25
-            adb shell pidof org.loki.echoesofaether
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'
-            mkdir -p emulator-test-output
-            adb exec-out screencap -p > emulator-test-output/launch-screen.png
-            test -s emulator-test-output/launch-screen.png
-            # Capture lightweight performance diagnostics after the launch smoke test.
-            adb shell dumpsys meminfo org.loki.echoesofaether > emulator-test-output/meminfo.txt
-            adb shell dumpsys gfxinfo org.loki.echoesofaether > emulator-test-output/gfxinfo.txt
-            adb shell dumpsys cpuinfo | grep -F 'org.loki.echoesofaether' > emulator-test-output/cpuinfo.txt || true
-            adb logcat -d -t 5000 > emulator-test-output/logcat.txt
-            # Fail on crashes and script/resource-load failures; keep perf counters as artifacts for trend review.
-            if grep -Ei 'FATAL EXCEPTION|Fatal signal|SCRIPT ERROR|Failed to load script|Unable to load' emulator-test-output/logcat.txt; then
-              echo 'Android emulator reported a fatal, script, or resource-load error.'
-              exit 1
-            fi
-            # A running process is required; diagnostics are retained even when a later assertion fails.
-            grep -E 'TOTAL PSS|TOTAL RSS' emulator-test-output/meminfo.txt || true
-            grep -E 'Total frames rendered|Janky frames|90th percentile|95th percentile|99th percentile' emulator-test-output/gfxinfo.txt || true
-            BASH
+          script: bash game/tests/android_emulator_smoke_test.sh
 
       - name: Upload emulator diagnostics
         if: always()
