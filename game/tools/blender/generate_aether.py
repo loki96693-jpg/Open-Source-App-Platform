@@ -169,7 +169,13 @@ scene = bpy.context.scene
 scene.frame_start = 1
 scene.frame_end = 24
 scene.render.fps = 24
-engine_ids = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys()\nscene.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engine_ids else ("BLENDER_WORKBENCH" if "BLENDER_WORKBENCH" in engine_ids else next(iter(engine_ids)))
+engine_ids = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys()
+if "BLENDER_EEVEE_NEXT" in engine_ids:
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+elif "BLENDER_EEVEE" in engine_ids:
+    scene.render.engine = "BLENDER_EEVEE"
+else:
+    scene.render.engine = "BLENDER_WORKBENCH" if "BLENDER_WORKBENCH" in engine_ids else next(iter(engine_ids))
 scene.world.color = (0.025, 0.035, 0.065)
 
 # Save editable source.
