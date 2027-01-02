@@ -160,6 +160,14 @@ jobs:
         with:
           packages: 'platform-tools emulator'
 
+      - name: Initialize ADB and capture emulator environment
+        run: |
+          adb version
+          adb start-server
+          adb devices -l
+          mkdir -p emulator-test-output
+          emulator -version | head -n 2 > emulator-test-output/emulator-version.txt
+
       - name: Boot emulator, install and launch game
         uses: reactivecircus/android-emulator-runner@v2
         env:
