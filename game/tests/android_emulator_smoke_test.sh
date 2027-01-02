@@ -64,9 +64,8 @@ for attempt in $(seq 1 150); do
     break
   fi
   PID="$(adb -s emulator-5554 shell pidof org.loki.echoesofaether 2>/dev/null | tr -d '\r' || true)"
-  if [[ -z "$PID" ]]; then
-    break
-  fi
+  # The launcher activity can be scheduled before Android creates the app PID.
+  # Keep polling through this normal startup gap instead of failing immediately.
   sleep 2
 done
 
