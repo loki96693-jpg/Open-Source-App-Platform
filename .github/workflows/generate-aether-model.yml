@@ -1,0 +1,89 @@
+name: Generate Aether 3D Model (Free Windows Cloud)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  generate:
+    name: Build Aether GLB on Windows Cloud
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout game source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Blender on temporary Windows VM
+        shell: pwsh
+        run: |
+          choco install blender --yes --no-progress
+          $blender = Get-ChildItem 'C:\Program Files\Blender Foundation' -Filter blender.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $blender) {
+            $command = Get-Command blender.exe -ErrorAction SilentlyContinue
+            if ($command) { $blender = $command.Source }
+          }
+          if (-not $blender) { throw 'Blender executable was not found after installation.' }
+          "BLENDER_EXE=$($blender.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & $blender.FullName --version
+
+      - name: Generate editable Blender source and animated GLB
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path 'build/aether-model' | Out-Null
+          & $env:BLENDER_EXE --background --python game/tools/blender/generate_aether.py -- --output-dir 'build/aether-model'
+          if ($LASTEXITCODE -ne 0) { throw "Blender generation failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path 'build/aether-model/Aether.glb')) { throw 'Aether.glb was not generated.' }
+          if ((Get-Item 'build/aether-model/Aether.glb').Length -lt 10000) { throw 'Generated GLB is unexpectedly small.' }
+          Get-Item 'build/aether-model/Aether.glb','build/aether-model/Aether.blend' | Format-Table Name,Length
+
+      - name: Copy runtime GLB into Godot project
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path 'game/art/characters/aether' | Out-Null
+          Copy-Item 'build/aether-model/Aether.glb' 'game/art/characters/aether/Aether.glb' -Force
+
+      - name: Commit generated GLB to repository
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add game/art/characters/aether/Aether.glb
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            'Generated GLB is unchanged; no commit is required.'
+            "MODEL_CHANGED=false" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          } else {
+            git commit -m 'Generate Aether 3D model for Godot'
+            git push origin "HEAD:$env:GITHUB_REF_NAME"
+            "MODEL_CHANGED=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+
+      - name: Trigger Godot Android build and emulator tests
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          TARGET_REF: ${{ github.ref_name }}
+        run: |
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = 'application/vnd.github+json'
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $body = @{ ref = $env:TARGET_REF } | ConvertTo-Json
+          Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$env:REPOSITORY/actions/workflows/build-game-apk.yml/dispatches" -Headers $headers -Body $body -ContentType 'application/json'
+          'Triggered Godot Android build workflow.'
+
+      - name: Upload Blender source and GLB
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-blender-source-and-glb
+          path: build/aether-model/
+          if-no-files-found: warn
+          retention-days: 14
