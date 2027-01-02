@@ -173,8 +173,12 @@ jobs:
           disable-animations: true
           script: |
             bash -euxo pipefail <<'BASH'
-            APK="$(find artifacts -name '*.apk' -print -quit)"
-            test -n "$APK"
+            APK="$(find "$GITHUB_WORKSPACE/artifacts" -type f -name '*.apk' -print -quit)"
+            if [ -z "$APK" ]; then
+              echo "APK not found. Workspace contents:"
+              find "$GITHUB_WORKSPACE" -maxdepth 4 -type f | head -n 100
+              exit 1
+            fi
             # Recover transient ADB offline states on hosted emulator runners.
             adb start-server
             for attempt in $(seq 1 60); do
