@@ -167,6 +167,20 @@ jobs:
             bash -euxo pipefail <<'BASH'
             APK="$(find artifacts -name '*.apk' -print -quit)"
             test -n "$APK"
+            # Recover transient ADB offline states on hosted emulator runners.
+            adb start-server
+            for attempt in $(seq 1 60); do
+              STATE="$(adb -s emulator-5554 get-state 2>/dev/null || true)"
+              if [ "$STATE" = "device" ]; then
+                BOOTED="$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+                if [ "$BOOTED" = "1" ]; then break; fi
+              else
+                adb reconnect offline >/dev/null 2>&1 || true
+              fi
+              sleep 5
+            done
+            test "$(adb -s emulator-5554 get-state)" = "device"
+            test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb install -r "$APK"
             adb logcat -c
             adb shell monkey -p org.loki.echoesofaether 1
