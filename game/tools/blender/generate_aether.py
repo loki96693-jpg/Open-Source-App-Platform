@@ -161,9 +161,9 @@ for frame, z in ((1, 0.0), (12, 0.035), (24, 0.0)):
     root.keyframe_insert(data_path="location", frame=frame, group="Idle | breathing")
 if root.animation_data and root.animation_data.action:
     root.animation_data.action.name = "idle"
-    for fc in root.animation_data.action.fcurves:
-        for key in fc.keyframe_points:
-            key.interpolation = "BEZIER"
+    # Blender 5.x uses layered Actions and no longer exposes Action.fcurves.
+    # Keyframe insertion already creates Bezier keys by default; avoid the
+    # removed legacy API so this script remains compatible with Blender 4.x/5.x.
 
 scene = bpy.context.scene
 scene.frame_start = 1
