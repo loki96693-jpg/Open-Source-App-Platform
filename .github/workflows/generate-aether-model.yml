@@ -64,7 +64,22 @@ jobs:
             "MODEL_CHANGED=false" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           } else {
             git commit -m 'Generate Aether 3D model for Godot'
-            git push origin "HEAD:$env:GITHUB_REF_NAME"
+            # The build workflow may update main while Blender is generating.
+            # Rebase the generated asset commit onto the latest branch before pushing.
+            $pushed = $false
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+              git fetch origin $env:GITHUB_REF_NAME
+              if ($LASTEXITCODE -ne 0) { throw 'Failed to fetch latest branch before pushing generated GLB.' }
+              git rebase "origin/$env:GITHUB_REF_NAME"
+              if ($LASTEXITCODE -ne 0) {
+                git rebase --abort
+                throw 'Could not rebase generated GLB commit onto the latest branch.'
+              }
+              git push origin "HEAD:$env:GITHUB_REF_NAME"
+              if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
+              Start-Sleep -Seconds (2 * $attempt)
+            }
+            if (-not $pushed) { throw 'Could not push generated GLB after three retry attempts.' }
             "MODEL_CHANGED=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           }
 
