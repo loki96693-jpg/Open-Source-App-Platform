@@ -31,6 +31,7 @@ func _ready() -> void:
 	_build_player()
 	_build_hud()
 	_start_stage()
+	print("EOA_BOOT_READY stage=%d enemies=%d" % [stage, enemies_alive])
 
 func _process(delta: float) -> void:
 	spawn_timer += delta
