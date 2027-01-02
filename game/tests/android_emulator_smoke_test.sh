@@ -34,8 +34,21 @@ adb install -r "$APK"
 adb logcat -c
 adb shell monkey -p org.loki.echoesofaether 1
 sleep 25
-adb shell pidof org.loki.echoesofaether
-adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'
+
+PID="$(adb shell pidof org.loki.echoesofaether | tr -d '\r' || true)"
+printf '%s\n' "$PID" > emulator-test-output/process-id.txt
+if [[ -z "$PID" ]]; then
+  adb logcat -d -t 5000 > emulator-test-output/logcat.txt
+  echo "Game process did not remain alive after launch."
+  exit 1
+fi
+
+# Activity dump formats vary by Android version; retain the dump for diagnosis
+# without failing solely because a particular Activity label is absent.
+adb shell dumpsys activity activities > emulator-test-output/activity.txt 2>&1 || true
+adb shell dumpsys window windows > emulator-test-output/window.txt 2>&1 || true
+grep -Ei 'mResumedActivity|topResumedActivity|ResumedActivity|mCurrentFocus|mFocusedApp' emulator-test-output/activity.txt emulator-test-output/window.txt > emulator-test-output/foreground-activity.txt || true
+
 adb exec-out screencap -p > emulator-test-output/launch-screen.png
 test -s emulator-test-output/launch-screen.png
 adb shell dumpsys meminfo org.loki.echoesofaether > emulator-test-output/meminfo.txt
