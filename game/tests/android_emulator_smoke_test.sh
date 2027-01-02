@@ -30,7 +30,27 @@ test "$(tr -d '\r' < emulator-test-output/adb-state.txt)" = "device"
 test "$(tr -d '\r' < emulator-test-output/boot-completed.txt)" = "1"
 
 adb devices -l > emulator-test-output/adb-devices-ready.txt 2>&1
-adb install -r "$APK"
+
+# Android may report boot complete before PackageManager is ready. Probe it,
+# then retry installation when transient emulator service pipes disconnect.
+INSTALLED=0
+for attempt in $(seq 1 8); do
+  if adb -s emulator-5554 shell cmd package list packages >/dev/null 2>&1; then
+    if adb -s emulator-5554 install -r "$APK"; then
+      INSTALLED=1
+      break
+    fi
+  fi
+  echo "PackageManager/install attempt $attempt failed; waiting for emulator services."
+  adb -s emulator-5554 shell getprop sys.boot_completed >> emulator-test-output/boot-rechecks.txt 2>&1 || true
+  adb -s emulator-5554 shell dumpsys activity services >> emulator-test-output/service-rechecks.txt 2>&1 || true
+  sleep 12
+done
+if [[ "$INSTALLED" -ne 1 ]]; then
+  adb -s emulator-5554 logcat -d -t 5000 > emulator-test-output/install-failure-logcat.txt 2>&1 || true
+  echo "APK installation failed after PackageManager readiness retries."
+  exit 1
+fi
 adb logcat -c
 adb shell monkey -p org.loki.echoesofaether 1
 sleep 25
