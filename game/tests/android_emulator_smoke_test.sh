@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+APK="$(find "$GITHUB_WORKSPACE/artifacts" -type f -name '*.apk' -print -quit)"
+if [[ -z "$APK" ]]; then
+  echo "APK not found. Workspace contents:"
+  find "$GITHUB_WORKSPACE" -maxdepth 5 -type f | head -n 120
+  exit 1
+fi
+
+adb start-server
+for attempt in $(seq 1 60); do
+  STATE="$(adb -s emulator-5554 get-state 2>/dev/null || true)"
+  if [[ "$STATE" == "device" ]]; then
+    BOOTED="$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+    [[ "$BOOTED" == "1" ]] && break
+  else
+    adb reconnect offline >/dev/null 2>&1 || true
+  fi
+  sleep 5
+done
+
+test "$(adb -s emulator-5554 get-state)" = "device"
+test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = "1"
+
+mkdir -p emulator-test-output
+adb install -r "$APK"
+adb logcat -c
+adb shell monkey -p org.loki.echoesofaether 1
+sleep 25
+adb shell pidof org.loki.echoesofaether
+adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'
+adb exec-out screencap -p > emulator-test-output/launch-screen.png
+test -s emulator-test-output/launch-screen.png
+adb shell dumpsys meminfo org.loki.echoesofaether > emulator-test-output/meminfo.txt
+adb shell dumpsys gfxinfo org.loki.echoesofaether > emulator-test-output/gfxinfo.txt
+adb shell dumpsys cpuinfo | grep -F 'org.loki.echoesofaether' > emulator-test-output/cpuinfo.txt || true
+adb logcat -d -t 5000 > emulator-test-output/logcat.txt
+if grep -Ei 'FATAL EXCEPTION|Fatal signal|SCRIPT ERROR|Failed to load script|Unable to load' emulator-test-output/logcat.txt; then
+  echo 'Android emulator reported a fatal, script, or resource-load error.'
+  exit 1
+fi
+grep -E 'TOTAL PSS|TOTAL RSS' emulator-test-output/meminfo.txt || true
+grep -E 'Total frames rendered|Janky frames|90th percentile|95th percentile|99th percentile' emulator-test-output/gfxinfo.txt || true
