@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+mkdir -p emulator-test-output
+adb version > emulator-test-output/adb-version.txt 2>&1 || true
+adb devices -l > emulator-test-output/adb-devices-before.txt 2>&1 || true
+
 APK="$(find "$GITHUB_WORKSPACE/artifacts" -type f -name '*.apk' -print -quit)"
 if [[ -z "$APK" ]]; then
   echo "APK not found. Workspace contents:"
@@ -20,10 +24,12 @@ for attempt in $(seq 1 60); do
   sleep 5
 done
 
-test "$(adb -s emulator-5554 get-state)" = "device"
-test "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = "1"
+adb -s emulator-5554 get-state > emulator-test-output/adb-state.txt
+adb -s emulator-5554 shell getprop sys.boot_completed > emulator-test-output/boot-completed.txt
+test "$(tr -d '\r' < emulator-test-output/adb-state.txt)" = "device"
+test "$(tr -d '\r' < emulator-test-output/boot-completed.txt)" = "1"
 
-mkdir -p emulator-test-output
+adb devices -l > emulator-test-output/adb-devices-ready.txt 2>&1
 adb install -r "$APK"
 adb logcat -c
 adb shell monkey -p org.loki.echoesofaether 1
